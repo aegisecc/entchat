@@ -5,7 +5,7 @@
   "main": "src/server/index.js",
   "scripts": {
     "start": "node src/server/index.js",
-    "test": "node --test tests/",
+    "test": "node --test \"tests/**/*.test.js\"",
     "demo": "node scripts/demo.js",
     "escrow:keygen": "node scripts/escrow-keygen.js",
     "dev:server": "node scripts/dev-server.js"
