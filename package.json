@@ -1,0 +1,28 @@
+{
+  "name": "e2ee-chat",
+  "version": "1.0.0",
+  "description": "End-to-end encrypted enterprise chat: X3DH + Double Ratchet over WSS (libsodium)",
+  "main": "src/server/index.js",
+  "scripts": {
+    "start": "node src/server/index.js",
+    "test": "node --test tests/",
+    "demo": "node scripts/demo.js",
+    "escrow:keygen": "node scripts/escrow-keygen.js",
+    "dev:server": "node scripts/dev-server.js"
+  },
+  "license": "UNLICENSED",
+  "type": "commonjs",
+  "dependencies": {
+    "bcrypt": "^6.0.0",
+    "express": "^5.3.0",
+    "jsonwebtoken": "^9.0.3",
+    "libsodium-wrappers-sumo": "^0.8.4",
+    "otplib": "^13.6.0",
+    "qrcode": "^1.5.4",
+    "ws": "^8.23.1"
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "private": true
+}
