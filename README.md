@@ -1,6 +1,10 @@
 # EntChat: end-to-end encrypted enterprise chat
 
+[![Tests](https://github.com/aegisecc/entchat/actions/workflows/ci.yml/badge.svg)](https://github.com/aegisecc/entchat/actions/workflows/ci.yml)
+
 EntChat is a Node.js chat server and reference client with Signal-style end-to-end encryption, built for business use with compliance requirements.
+
+![EntChat demo: Alice and Bob exchange end-to-end encrypted messages](docs/screenshots/demo.png)
 
 - **Key agreement:** X3DH, using Ed25519 and X25519 from libsodium.
 - **Messaging:** the Double Ratchet, with forward secrecy and break-in recovery.
