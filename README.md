@@ -211,3 +211,7 @@ Every cryptographic choice is explained in comments in `src/crypto/*`.
 - **Escrow deposits cannot be verified** by the server. A malicious client can deposit a sealed blob that does not contain its key.
 - **Undelivered messages that expire** under the retention policy are deleted silently. The sender gets no "expired" receipt.
 - **Hard deletion of users and GDPR data export are not implemented.** Deactivation is.
+
+---
+
+© 2026 Rafaiel Basem. All rights reserved. EntChat™ is a trademark of Rafaiel Basem. This code is published for viewing only. See [LICENSE](LICENSE).

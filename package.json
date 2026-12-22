@@ -24,5 +24,6 @@
   "engines": {
     "node": ">=22.13"
   },
-  "private": true
+  "private": true,
+  "author": "Rafaiel Basem"
 }
