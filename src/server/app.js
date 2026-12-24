@@ -45,6 +45,8 @@ function createApp(config, svc, hooks = {}) {
   app.disable('x-powered-by');
   if (config.tlsTerminatedUpstream) app.set('trust proxy', 1);
   app.use(express.json({ limit: '64kb' }));
+  // Express 5 leaves req.body undefined when no JSON was sent; handlers expect an object.
+  app.use((req, res, next) => { if (req.body === undefined) req.body = {}; next(); });
 
   app.use((req, res, next) => {
     res.set({
@@ -71,6 +73,9 @@ function createApp(config, svc, hooks = {}) {
     limitMiddleware(authUserLimiter, (req) => `u:${String((req.body && req.body.username) || '').toLowerCase()}`),
   ];
   const bundleLimiter = new WindowLimiter({ limit: config.bundleFetchPerHour, windowMs: 3600_000 });
+  // Password/TOTP re-checks made with a valid session: a stolen token must not allow guessing them.
+  const stepUpLimiter = new WindowLimiter({ limit: 10, windowMs: 15 * 60_000 });
+  const stepUpLimit = limitMiddleware(stepUpLimiter, (req) => req.auth.userId);
   const pairLimiter = new WindowLimiter({ limit: 10, windowMs: 3600_000 });
 
   app.get('/healthz', (req, res) => res.json({ ok: true }));
@@ -95,9 +100,9 @@ function createApp(config, svc, hooks = {}) {
     if (hooks.onLogout) hooks.onLogout(req.auth);
     res.status(204).end();
   });
-  app.post('/auth/2fa/setup', requireAuth, wrap(async (req, res) => res.json(await svc.auth.totpSetup(req.auth.userId))));
-  app.post('/auth/2fa/enable', requireAuth, wrap(async (req, res) => { svc.auth.totpEnable(req.auth.userId, req.body.code); res.status(204).end(); }));
-  app.post('/auth/2fa/disable', requireAuth, wrap(async (req, res) => { await svc.auth.totpDisable(req.auth.userId, req.body); res.status(204).end(); }));
+  app.post('/auth/2fa/setup', requireAuth, stepUpLimit, wrap(async (req, res) => res.json(await svc.auth.totpSetup(req.auth.userId))));
+  app.post('/auth/2fa/enable', requireAuth, stepUpLimit, wrap(async (req, res) => { svc.auth.totpEnable(req.auth.userId, req.body.code); res.status(204).end(); }));
+  app.post('/auth/2fa/disable', requireAuth, stepUpLimit, wrap(async (req, res) => { await svc.auth.totpDisable(req.auth.userId, req.body); res.status(204).end(); }));
 
   // ---------- directory / config ----------
   app.get('/users', requireAuth, (req, res) => res.json(svc.users.directory()));
@@ -121,8 +126,10 @@ function createApp(config, svc, hooks = {}) {
     if (existing && existing !== req.body.identityKey) {
       // Replacing an identity key is what a key-substitution attacker who stole a session
       // would do. Require the password again (step-up auth) and audit loudly.
+      if (!stepUpLimiter.hit(userId)) return res.status(429).json({ error: 'rate_limited' });
       const user = svc.users.byId(userId);
       const ok = await verifyPassword(req.body.password, user.password_hash, config.bcryptCost);
+      if (!ok) svc.audit.log('auth.stepup.failure', { actorId: userId, subjectId: userId, details: { action: 'identity_key_change', ip: req.ip } });
       if (!ok) throw new AuthError('password required to replace identity key', 403, 'forbidden');
     }
     // Validate everything before writing anything.

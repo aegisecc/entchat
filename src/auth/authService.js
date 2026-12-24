@@ -113,7 +113,10 @@ class AuthService {
     if (!user.totp_enabled) throw new AuthError('2FA not enabled', 400, 'bad_request');
     const ok = await verifyPassword(password, user.password_hash, this.config.bcryptCost);
     const step = ok ? this.totp.verify(user.totp_secret_enc, code, user.totp_last_step) : null;
-    if (!ok || step === null) throw new AuthError('invalid credentials');
+    if (!ok || step === null) {
+      this.audit.log('auth.stepup.failure', { actorId: userId, subjectId: userId, details: { action: '2fa_disable' } });
+      throw new AuthError('invalid credentials');
+    }
     this.users.setTotp(userId, { secretEnc: null, enabled: false });
     this.audit.log('auth.2fa.disabled', { actorId: userId, subjectId: userId });
   }
